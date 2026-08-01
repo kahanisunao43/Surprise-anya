@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Your Special Surprise</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        .pop-anim { animation: pop 0.4s ease-out forwards; }
+        @keyframes pop {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        .float-item { animation: float 3s ease-in-out infinite; }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-pink-100 via-purple-100 to-indigo-200 min-h-screen p-4 flex flex-col items-center justify-center font-sans">
+
+    <!-- ==================== FORM BUILDER (CREATOR VIEW) ==================== -->
+    <div id="creatorForm" class="bg-white/90 backdrop-blur-md p-6 rounded-3xl shadow-2xl max-w-md w-full border border-pink-200 my-6">
+        <h1 class="text-2xl font-black text-center text-pink-600 mb-1">🎁 Custom Surprise Maker</h1>
+        <p class="text-xs text-center text-gray-500 mb-6">Apne khas ke liye ek pyara sa surprise create karein</p>
+
+        <!-- STEP 1: Basic Info -->
+        <div class="space-y-4">
+            <h2 class="text-sm font-bold text-gray-700 uppercase tracking-wide border-b pb-1">Step 1: Receiver Details</h2>
+            <div>
+                <label class="text-xs font-semibold text-gray-600">Jiske liye surprise hai uska naam:</label>
+                <input type="text" id="recName" placeholder="e.g. My Love / Rahul" class="w-full mt-1 p-2.5 text-sm rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400">
+            </div>
+            <div>
+                <label class="text-xs font-semibold text-gray-600">Occasion (Kis cheez ke liye hai):</label>
+                <select id="occasion" class="w-full mt-1 p-2.5 text-sm rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400">
+                    <option value="Happy Birthday 🎉">Happy Birthday 🎉</option>
+                    <option value="Girlfriend Day ❤️">Girlfriend Day ❤️</option>
+                    <option value="Anniversary Special 💍">Anniversary Special 💍</option>
+                    <option value="Just For You 💖">Just For You 💖</option>
+                </select>
+            </div>
+            <div>
+                <label class="text-xs font-semibold text-gray-600">Main Profile Photo Link (Optional):</label>
+                <input type="url" id="recPhoto" placeholder="Image ka direct link paste karein" class="w-full mt-1 p-2.5 text-sm rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400">
+            </div>
+
+            <!-- STEP 2: Hidden Messages & Photos -->
+            <h2 class="text-sm font-bold text-gray-700 uppercase tracking-wide border-b pt-4 pb-1">Step 2: Hidden Secrets (Notes & Pics)</h2>
+            <p class="text-xs text-gray-400">Niche notes aur unke sath images link karein (Yeh balloons ke piche hide honge):</p>
+            
+            <div id="secretInputsContainer" class="space-y-3">
+                <!-- Inputs generated dynamically -->
+            </div>
+
+            <button onclick="addSecretField()" class="w-full py-2 bg-pink-100 hover:bg-pink-200 text-pink-700 font-bold text-xs rounded-xl border border-pink-300 transition">+ Add Another Secret Note</button>
+
+            <button onclick="buildLink()" class="w-full py-3 bg-gradient-to-r from-pink-500 to-purple-600 text-white font-black text-sm rounded-xl shadow-lg hover:opacity-95 transition mt-4">
+                ✨ Surprise Link Generate Karein
+            </button>
+        </div>
+
+        <!-- GENERATED LINK RESULT -->
+        <div id="resultBox" class="hidden mt-6 p-4 bg-pink-50 rounded-2xl border border-pink-200 text-center">
+            <p class="text-xs font-bold text-pink-800 mb-2">🎉 Aapka Surprise Link Ready Hai!</p>
+            <input type="text" id="finalUrl" readonly class="w-full p-2 text-xs bg-white border border-pink-300 rounded-lg text-center mb-3 text-gray-600">
+            <button onclick="copyGeneratedUrl()" id="copyBtn" class="w-full py-2 bg-purple-600 text-white font-bold text-xs rounded-lg shadow">📋 Copy Share Link</button>
+        </div>
+    </div>
+
+
+    <!-- ==================== SURPRISE DISPLAY (RECEIVER VIEW) ==================== -->
+    <div id="surpriseView" class="hidden max-w-md w-full text-center">
+        <!-- Header -->
+        <div id="profileHeader" class="bg-white/80 backdrop-blur-md p-6 rounded-3xl shadow-xl mb-6 border border-white">
+            <img id="viewImg" src="" class="hidden w-24 h-24 rounded-full mx-auto mb-3 object-cover border-4 border-pink-400 shadow-md">
+            <h1 id="viewName" class="text-2xl font-black text-pink-600"></h1>
+            <p id="viewOccasion" class="text-sm font-semibold text-purple-600 mt-1"></p>
+            <p class="text-xs text-gray-500 mt-3 animate-pulse">👇 Har balloon/heart par tap karke secret surprises ko kholiye!</p>
+        </div>
+
+        <!-- Interactive Balloons Grid -->
+        <div id="balloonsContainer" class="grid grid-cols-3 gap-4 mb-6">
+            <!-- Hidden elements generated here -->
+        </div>
+
+        <!-- Unveiled Message Card -->
+        <div id="messageModal" class="hidden bg-white/95 backdrop-blur-lg p-6 rounded-3xl shadow-2xl border border-pink-200 text-center">
+            <div id="modalPhotoContainer" class="hidden mb-4">
+                <img id="modalPhoto" src="" class="w-full h-48 object-cover rounded-2xl shadow-md border border-gray-100">
+            </div>
+            <p id="modalText" class="text-gray-700 text-base font-medium italic leading-relaxed mb-4"></p>
+            <button onclick="closeModal()" class="py-2 px-6 bg-pink-500 text-white font-bold text-xs rounded-full shadow hover:bg-pink-600">Next Surprise 🎈</button>
+        </div>
+    </div>
+
+
+    <!-- ==================== SCRIPT LOGIC ==================== -->
+    <script>
+        let secretCount = 0;
+
+        // Auto-add 3 default fields on page load
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const data = urlParams.get('s');
+
+            if(data) {
+                // Open Receiver View
+                document.getElementById('creatorForm').classList.add('hidden');
+                document.getElementById('surpriseView').classList.remove('hidden');
+                loadSurpriseView(data);
+            } else {
+                // Creator View Setup
+                for(let i=0; i<3; i++) addSecretField();
+            }
+        };
+
+        function addSecretField() {
+            secretCount++;
+            const container = document.getElementById('secretInputsContainer');
+            const div = document.createElement('div');
+            div.className = "p-3 bg-pink-50/50 rounded-xl border border-pink-100 text-left space-y-2";
+            div.innerHTML = `
+                <span class="text-[10px] font-bold text-pink-500 uppercase">Secret #${secretCount}</span>
+                <input type="text" class="secret-msg w-full p-2 text-xs rounded-lg border border-gray-200" placeholder="Pyara sa message / note likhein...">
+                <input type="url" class="secret-img w-full p-2 text-xs rounded-lg border border-gray-200" placeholder="Photo URL (Optional)">
+            `;
+            container.appendChild(div);
+        }
+
+        function buildLink() {
+            const name = document.getElementById('recName').value.trim();
+            const occasion = document.getElementById('occasion').value;
+            const photo = document.getElementById('recPhoto').value.trim();
+
+            const msgs = document.querySelectorAll('.secret-msg');
+            const imgs = document.querySelectorAll('.secret-img');
+            
+            let secrets = [];
+            msgs.forEach((m, idx) => {
+                if(m.value.trim() !== "") {
+                    secrets.push({ msg: m.value.trim(), img: imgs[idx].value.trim() });
+                }
+            });
+
+            if(!name || secrets.length === 0) {
+                alert("Kripya receiver ka naam aur kam se kam ek secret message zaroor dalein!");
+                return;
+            }
+
+            const payload = { name, occasion, photo, secrets };
+            const encoded = btoa(encodeURIComponent(JSON.stringify(payload)));
+            
+            const shareUrl = `${window.location.origin}${window.location.pathname}?s=${encoded}`;
+            document.getElementById('finalUrl').value = shareUrl;
+            document.getElementById('resultBox').classList.remove('hidden');
+        }
+
+        function copyGeneratedUrl() {
+            const input = document.getElementById('finalUrl');
+            input.select();
+            navigator.clipboard.writeText(input.value);
+            const btn = document.getElementById('copyBtn');
+            btn.innerText = "✅ Copied to Clipboard!";
+            setTimeout(() => btn.innerText = "📋 Copy Share Link", 3000);
+        }
+
+        // LOAD SURPRISE FOR RECEIVER
+        function loadSurpriseView(encodedData) {
+            try {
+                const data = JSON.parse(decodeURIComponent(atob(encodedData)));
+                
+                document.getElementById('viewName').innerText = data.name;
+                document.getElementById('viewOccasion').innerText = data.occasion;
+                
+                if(data.photo) {
+                    const profileImg = document.getElementById('viewImg');
+                    profileImg.src = data.photo;
+                    profileImg.classList.remove('hidden');
+                }
+
+                const grid = document.getElementById('balloonsContainer');
+                const icons = ['🎈', '💖', '🎁', '🎈', '❤️', '✨', '🎈', '🌸', '🎉'];
+
+                data.secrets.forEach((secret, idx) => {
+                    const icon = icons[idx % icons.length];
+                    const item = document.createElement('div');
+                    item.className = "float-item cursor-pointer p-4 bg-white/80 rounded-2xl shadow-md border border-pink-100 flex flex-col items-center justify-center";
+                    item.innerHTML = `<span class="text-4xl">${icon}</span><span class="text-[10px] text-gray-400 font-bold mt-1">Tap Me</span>`;
+                    
+                    item.onclick = function() {
+                        item.classList.add('pop-anim');
+                        setTimeout(() => {
+                            item.style.visibility = 'hidden';
+                            showSecretModal(secret);
+                        }, 300);
+                    };
+                    grid.appendChild(item);
+                });
+
+            } catch(e) {
+                alert("Surprise link me koi dikkat hai ya link toot gaya hai!");
+            }
+        }
+
+        function showSecretModal(secret) {
+            document.getElementById('modalText').innerText = secret.msg;
+            
+            const imgBox = document.getElementById('modalPhotoContainer');
+            if(secret.img) {
+                document.getElementById('modalPhoto').src = secret.img;
+                imgBox.classList.remove('hidden');
+            } else {
+                imgBox.classList.add('hidden');
+            }
+
+            document.getElementById('messageModal').classList.remove('hidden');
+            
+            // Confetti effect
+            confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+        }
+
+        function closeModal() {
+            document.getElementById('messageModal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
